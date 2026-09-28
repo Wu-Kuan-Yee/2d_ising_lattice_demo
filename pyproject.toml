@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "2d-ising-lattice"
+dynamic = ["version"]
+description = "Interactive Monte Carlo laboratory for the two-dimensional Ising model: phase transition, correlations, coarse graining and conformal maps"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Ning Su" }]
+requires-python = ">=3.10"
+keywords = ["Ising model", "Monte Carlo", "Wolff algorithm", "critical phenomena", "conformal field theory", "teaching"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy>=2.0",
+    "numba>=0.61",
+    "scipy>=1.13",
+    "matplotlib>=3.9",
+    "pillow>=10",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+]
+
+[project.urls]
+Repository = "https://github.com/suning-git/2d_ising_lattice_demo"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",     # starlette's test client (older starlette)
+    "httpx2>=2.0",     # starlette's test client (newer starlette)
+    "ruff>=0.6",
+]
+# browser smoke test (tests/test_ui.py); also run `python -m playwright install chromium`
+ui = ["playwright>=1.45"]
+
+[project.scripts]
+ising-lab = "server.app:main"
+
+[tool.setuptools]
+packages = ["ising", "server"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ising.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "slow: starts the web server and its worker process (a few seconds)",
+    "ui: drives the page in a headless browser (needs playwright and chromium)",
+]
+filterwarnings = [
+    # raised inside starlette's test client by recent anyio versions, not by this project
+    "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["private"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+# E701/E702: short statements share a line in a few compact tables of cases
+# E731: small lambdas; E741: `l` is a summation index in the exact formulas
+ignore = ["E701", "E702", "E731", "E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ising", "server"]

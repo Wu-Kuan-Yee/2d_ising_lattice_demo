@@ -1,0 +1,3 @@
+# The dependencies are declared in pyproject.toml.  `pip install -r requirements.txt` installs the
+# project (editable) with them; `pip install -e ".[dev]"` adds the test tools.
+-e .

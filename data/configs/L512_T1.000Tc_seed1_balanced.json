@@ -1,0 +1,28 @@
+{
+  "model": "2D Ising, square lattice, nearest-neighbour ferromagnet, J=k_B=1, h=0",
+  "L": 512,
+  "T": 2.269185314213022,
+  "T_over_Tc": 1.0,
+  "boundary": "periodic",
+  "seed": 1,
+  "init": "up",
+  "algorithm": "wolff",
+  "sweeps": 0.0,
+  "cluster_flips": 5113,
+  "equivalent_sweeps": 1151.7439270019531,
+  "n_equil_equivalent_sweeps": 200,
+  "wall_seconds": 8.85,
+  "energy_per_site": -1.3986358642578125,
+  "magnetization": -0.0303192138671875,
+  "source": "scripts/sample_configs.py",
+  "status": "equilibrated sample selected for |m| <= 0.05 (precomputed)",
+  "selection": {
+    "max_abs_m": 0.05,
+    "tries": 306,
+    "interval_equivalent_sweeps": 2,
+    "interval_units": 10,
+    "note": "equilibrium sample conditioned on |m| <= max_abs_m; typical |m| at Tc is ~L^(-1/8)"
+  },
+  "saved_at": "2026-09-17 02:43:50",
+  "format": "ising-config-v1"
+}

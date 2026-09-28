@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "2D Ising Monte Carlo lab"
+abstract: "Interactive Monte Carlo laboratory for the two-dimensional Ising model: phase transition, correlation functions, coarse graining and conformal maps, validated against exact results."
+type: software
+version: 1.1.0
+date-released: 2026-09-28
+license: MIT
+repository-code: "https://github.com/suning-git/2d_ising_lattice_demo"
+authors:
+  - family-names: Su
+    given-names: Ning
+keywords:
+  - Ising model
+  - Monte Carlo
+  - Wolff algorithm
+  - critical phenomena
+  - conformal field theory

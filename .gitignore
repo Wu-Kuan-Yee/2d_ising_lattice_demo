@@ -1,0 +1,18 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# run-time output: logs, configurations saved from the page, exported pictures
+data/logs/
+data/configs/live_*
+figures/*
+!figures/README.md
+
+# every folder named private/ stays local
+private/
