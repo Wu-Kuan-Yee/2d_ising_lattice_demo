@@ -9,6 +9,13 @@ honest error bars, coarse-grain critical configurations, and look at critical co
 through a conformal map.  Every number the page shows comes from the actual simulation and is
 checked against exact results (Onsager, Kaufman, McCoy–Wu).
 
+> **Online demo (pure static, runs in your browser):** <https://wu-kuan-yee.github.io/2d_ising_lattice_demo/> —
+> open the page and use it, no Python install needed.  All five interactive scenes are there:
+> the live simulation runs in JavaScript in the browser (lattice up to 256 × 256) and the
+> correlation scene shows the precomputed high-statistics tables shipped with the repository.
+> For the full feature set (larger lattices, complete error analysis, server-side exports) run
+> the Python version locally as described below.
+
 ![A configuration at T = 1.1 Tc and one at T = Tc, each shown with its image under the Möbius map w = 1/(z0 − z)](docs/images/conformal_comparison.png)
 
 *Equilibrium configurations of the 1024 × 1024 lattice above $T_c$ (top) and at $T_c$ (bottom), each next to its image under the Möbius map $w = 1/(z_0-z)$.  Above $T_c$ the finite correlation length is stretched by a position-dependent factor; at $T_c$ there is structure on every scale.*
@@ -263,10 +270,12 @@ The suite covers the following:
 - the conformal maps and renderer;
 - the worker (fixed sampling interval, command validation);
 - the REST/WebSocket API, with the real worker process;
-- the agreement of the browser's map code with the Python maps (needs `node`).
+- the agreement of the browser's map code with the Python maps (needs `node`);
+- the static demo site in `docs/` (`tests/test_static_site.py`, a plain HTTP server plus headless browser).
 
 A browser smoke test drives all five scenes in headless Chromium and fails on any JavaScript
-error.  To enable it, run `pip install -e ".[ui]"` and then `python -m playwright install chromium`.
+error.  To enable it, run `pip install -e ".[ui]"` and then `python -m playwright install chromium`;
+the static-site test uses the same dependencies.
 
 [`docs/architecture.md`](docs/architecture.md) describes the processes, the WebSocket protocol and
 the REST API.  The CI workflow `.github/workflows/ci.yml` runs lint, tests, a quick validation and the
@@ -277,13 +286,18 @@ ising/      computation, no web code: kernels, sampler, exact results, correlati
             coarse graining, conformal maps and rendering, figures, file I/O
 server/     FastAPI app (REST + WebSocket), live-chain worker process, single-flip demo lattice
 web/        the page: index.html, app.js, one scene_*.js per scene, conformal_maps.js, vendored plotly.js
-scripts/    batch experiments, figure export, validation, benchmark
+scripts/    batch experiments, figure export, validation, benchmark, static-demo data export
 tests/      pytest suite
 data/       shipped configurations and G(r) tables, validation report
-docs/       architecture notes, README images
+docs/       architecture notes, README images, static GitHub Pages demo (index.html, static/, data/)
 figures/    exported pictures (not version-controlled)
 .github/    CI workflow
 ```
+
+The static demo page consists of plain static files and is published by GitHub Pages directly
+from `docs/`.  `i18n.js`, `conformal_maps.js` and `plotly-basic.min.js` in `docs/static/` are
+copies of the files in `web/`; after changing the configurations or correlation tables in
+`data/`, run `python scripts/make_static_data.py` to regenerate `docs/data/*.json`.
 
 ## References
 

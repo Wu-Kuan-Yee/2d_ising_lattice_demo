@@ -506,6 +506,11 @@
   const I18N = {
     get lang() { return state.lang; },
     t,
+    // extra strings for other pages that reuse this layer (e.g. the static demo site)
+    merge(add) {
+      if (add.en) Object.assign(en, add.en);
+      if (add.zh) Object.assign(zh, add.zh);
+    },
     // display helpers for values that the server sends as English identifiers
     phase(p) { return p === 'sampling' ? t('phase.sampling') : p === 'equilibrating' ? t('phase.equilibrating') : p; },
     algorithm(a) { return a === 'wolff' ? t('alg.wolff') : a === 'metropolis' ? t('alg.metropolis') : (a || ''); },

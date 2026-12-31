@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>二维 Ising 蒙特卡洛实验室 · 在线演示</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="二维 Ising 模型在线演示：在浏览器里直接运行的蒙特卡洛实验室（纯静态 GitHub Pages 版）。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Cpath d='M0 0h2v2H0zM2 2h2v2H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="static/style.css">
+<script src="static/plotly-basic.min.js"></script>
+</head>
+<body class="site">
+<header>
+  <div class="title">
+    <h1 data-i18n="hdr.title">2D Ising model — Monte Carlo laboratory</h1>
+    <div class="subtitle" data-i18n="hdr.subtitle">square lattice, nearest-neighbour ferromagnet, J = k<sub>B</sub> = 1, h = 0 &nbsp;·&nbsp; T<sub>c</sub> = 2/ln(1+√2) ≈ 2.2692 (infinite lattice)</div>
+  </div>
+  <div class="header-right">
+    <div class="header-links">
+      <a href="https://github.com/Wu-Kuan-Yee/2d_ising_lattice_demo" data-i18n="site.repo">GitHub repository</a>
+      <a href="https://github.com/Wu-Kuan-Yee/2d_ising_lattice_demo/blob/main/README.md" data-i18n="site.readme">Full documentation</a>
+      <select id="lang-select" class="lang-select" title="Language / 语言" aria-label="Language / 语言">
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+      </select>
+    </div>
+    <span class="chip ok" data-i18n="site.badge">Pure static · runs in your browser</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <h2 data-i18n="hero.title">Run the 2D Ising model right in your browser</h2>
+    <p data-i18n="hero.body">This is the online demo of the lab. Every Monte Carlo simulation runs live in your browser in JavaScript — no Python install, no server.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#lab" data-i18n="hero.run">Start the lab</a>
+      <a class="btn" href="https://github.com/Wu-Kuan-Yee/2d_ising_lattice_demo/blob/main/README.md" data-i18n="hero.full">Read the full documentation</a>
+    </div>
+    <p class="hero-note" data-i18n="hero.note">This is a pure static demo: the live simulation and charts are computed in the browser and the correlation data are the high-statistics tables shipped with the repository.</p>
+  </div>
+  <figure class="hero-fig">
+    <img src="images/conformal_comparison.png" alt="A critical configuration and its image under a Möbius map">
+    <figcaption data-i18n="hero.cap">A 1024 × 1024 critical configuration and its image under the Möbius map (from the full Python version).</figcaption>
+  </figure>
+</section>
+
+<section id="lab" class="lab">
+  <div class="lab-head">
+    <div>
+      <h2 data-i18n="site.lab.title">Interactive lab</h2>
+      <div class="hint" data-i18n="site.lab.sub">Everything runs live in your browser (live lattice up to 256 × 256).</div>
+    </div>
+    <div id="statusbar" class="statusbar">
+      <span class="chip" id="st-phase">–</span>
+      <span class="chip" id="st-T">T = –</span>
+      <span class="chip" id="st-L">L = –</span>
+      <span class="chip" id="st-alg">–</span>
+      <span class="chip" id="st-time">–</span>
+      <span class="chip" id="st-obs">e = –, m = –</span>
+      <span class="chip" id="st-rate">–</span>
+    </div>
+  </div>
+
+  <nav id="tabs">
+    <button data-scene="lattice" class="active" data-i18n="tab.lattice">1 · Lattice &amp; single flips</button>
+    <button data-scene="phase" data-i18n="tab.phase">2 · Temperature &amp; phase transition</button>
+    <button data-scene="corr" data-i18n="tab.corr">3 · Correlation function</button>
+    <button data-scene="coarse" data-i18n="tab.coarse">4 · Scaling &amp; coarse-graining</button>
+    <button data-scene="conformal" data-i18n="tab.conformal">5 · Conformal map</button>
+  </nav>
+
+  <main>
+    <!-- shared simulation controls (scenes 2-5) -->
+    <aside id="simpanel" class="panel hidden">
+      <h2 data-i18n="sim.title">Simulation</h2>
+      <div class="row">
+        <label data-i18n="sim.temperature">Temperature</label><div class="mono" id="T-label">T = 2.269 = 1.000 T<sub>c</sub></div>
+        <input type="range" id="T-slider" min="0.5" max="4.5" step="0.005" value="2.269">
+        <div class="btnrow">
+          <button data-t="1.5">1.5 T<sub>c</sub></button>
+          <button data-t="1.1">1.1 T<sub>c</sub></button>
+          <button data-t="1.0">T<sub>c</sub></button>
+          <button data-t="0.9">0.9 T<sub>c</sub></button>
+          <input type="number" id="T-input" step="0.01" min="0.1" max="10" value="2.269" data-i18n-title="sim.tempTitle" title="T in units of J/k_B">
+        </div>
+      </div>
+      <div class="row grid2">
+        <label><span data-i18n="sim.latticeL">Lattice L</span>
+          <select id="L-select"><option>32</option><option>64</option><option selected>128</option><option>256</option></select>
+        </label>
+        <label><span data-i18n="sim.seed">Seed</span> <input type="number" id="seed-input" value="1" min="0" step="1"></label>
+        <label><span data-i18n="sim.initial">Initial state</span>
+          <select id="init-select"><option value="up" data-i18n="sim.init.up">ordered (all up)</option><option value="random" data-i18n="sim.init.random">random (T = ∞)</option><option value="down" data-i18n="sim.init.down">ordered (all down)</option></select>
+        </label>
+        <label><span data-i18n="sim.algorithm">Algorithm</span>
+          <select id="alg-select"><option value="wolff" data-i18n="sim.alg.wolff">Wolff clusters</option><option value="metropolis" data-i18n="sim.alg.metropolis">Metropolis sweeps</option></select>
+        </label>
+        <label><span data-i18n="sim.boundary">Boundary</span>
+          <select id="bc-select"><option value="periodic" data-i18n="sim.bc.periodic">periodic</option><option value="free" data-i18n="sim.bc.free">free</option></select>
+        </label>
+      </div>
+      <div class="btnrow">
+        <button id="btn-apply" class="primary" data-i18n="sim.apply" data-i18n-title="sim.applyTitle" title="new configuration with the parameters above">Apply / new run</button>
+        <button id="btn-start" class="primary" data-i18n="sim.start">Start</button>
+        <button id="btn-pause" data-i18n="sim.pause">Pause</button>
+        <button id="btn-step" data-i18n="sim.step" data-i18n-title="sim.stepTitle" title="one MC unit: one sweep (Metropolis) or one cluster flip (Wolff)">Step</button>
+      </div>
+      <div class="btnrow">
+        <button id="btn-sampling" class="accent" data-i18n="sim.startSampling" data-i18n-title="sim.startSamplingTitle" title="declare the chain equilibrated: statistics start from zero now">Start sampling</button>
+        <button id="btn-equil" data-i18n="sim.requilibrate" data-i18n-title="sim.requilibrateTitle" title="back to the equilibration phase (statistics are cleared)">Re-equilibrate</button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="opt-cluster"> <span data-i18n="sim.highlight">highlight the last Wolff cluster</span></label>
+      </div>
+      <div class="note" data-i18n="sim.note">
+        MC updates label the <em>sampling process</em> (sweeps or cluster flips), not physical time. Changing T, L, seed or the initial state restarts equilibration and clears the statistics; switching the algorithm keeps the configuration and restarts the statistics.
+      </div>
+    </aside>
+
+    <!-- ===== scene 1 ===== -->
+    <section id="scene-lattice" class="scene">
+      <aside class="panel">
+        <h2 data-i18n="s1.title">Small lattice</h2>
+        <div class="row grid2">
+          <label>L <input type="number" id="demo-L" value="12" min="3" max="64"></label>
+          <label><span data-i18n="sim.seed">Seed</span> <input type="number" id="demo-seed" value="0"></label>
+          <label><span data-i18n="s1.initial">Initial</span> <select id="demo-init"><option value="random" data-i18n="s1.init.random">random</option><option value="up" data-i18n="s1.init.up">all up</option></select></label>
+          <label><span data-i18n="sim.boundary">Boundary</span> <select id="demo-bc"><option value="periodic" data-i18n="sim.bc.periodic">periodic</option><option value="free" data-i18n="sim.bc.free">free</option></select></label>
+        </div>
+        <div class="row">
+          <label data-i18n="sim.temperature">Temperature</label><div class="mono" id="demo-T-label"></div>
+          <input type="range" id="demo-T" min="0.5" max="5" step="0.001" value="2.269">
+          <div class="btnrow"><button data-dt="0.5">0.5</button><button data-dt="1.5">1.5</button><button data-dt="tc">T<sub>c</sub></button><button data-dt="4">4</button></div>
+        </div>
+        <div class="btnrow">
+          <button id="demo-reset" data-i18n="s1.new">New lattice</button>
+          <button id="demo-step" class="primary" data-i18n="s1.step">One Metropolis step</button>
+        </div>
+        <div class="btnrow">
+          <button id="demo-run10" data-i18n="s1.run10">10 steps</button>
+          <button id="demo-run100" data-i18n="s1.run100">100 steps</button>
+          <button id="demo-sweep" data-i18n="s1.sweep">1 sweep (L² steps)</button>
+          <button id="demo-sweep100" data-i18n="s1.sweep100">100 sweeps</button>
+        </div>
+        <div class="note" data-i18n="s1.note">Click a site to attempt a flip <em>there</em>; the buttons pick random sites. A Metropolis step: choose a site, compute ΔE = 2 s<sub>i</sub> h<sub>i</sub> with h<sub>i</sub> the sum of the four neighbours, accept with probability min(1, e<sup>−ΔE/T</sup>).</div>
+      </aside>
+      <div class="main">
+        <div class="two-col">
+          <canvas id="demo-canvas" width="600" height="600"></canvas>
+          <div class="panel" id="demo-info">
+            <h2 data-i18n="s1.lastUpdate">Last update</h2>
+            <div id="demo-detail" class="detail" data-i18n="s1.noUpdate">no update yet</div>
+            <h2 data-i18n="s1.lattice">Lattice</h2>
+            <div id="demo-stats" class="detail"></div>
+            <div class="note" data-i18n="s1.note2">
+              Configuration probability P[s] ∝ exp(−H/T) with H = −Σ<sub>⟨ij⟩</sub> s<sub>i</sub>s<sub>j</sub>. Detailed balance with these acceptance rates makes the Markov chain sample exactly this Boltzmann weight; the chain visits configurations, it does not follow the material's real-time dynamics.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== scene 2 ===== -->
+    <section id="scene-phase" class="scene hidden">
+      <div class="main">
+        <div class="phase-grid">
+          <div class="lattice-box">
+            <canvas id="main-canvas" width="768" height="768"></canvas>
+            <div class="caption" id="main-caption"></div>
+          </div>
+          <div class="side">
+            <div id="plot-series" class="plot"></div>
+            <div id="plot-hist" class="plot"></div>
+            <div id="plot-onsager" class="plot"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="note" data-i18n="s2.note">
+            Sampling statistics (right) accumulate only after <em>Start sampling</em>: ⟨e⟩, ⟨|m|⟩ with autocorrelation-corrected errors, and the distribution of m. The Onsager curves are for the infinite lattice; on a finite L×L torus the transition is smoothed and |m| stays finite above T<sub>c</sub>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== scene 3 ===== -->
+    <section id="scene-corr" class="scene hidden">
+      <div class="main">
+        <div class="corr-grid">
+          <div>
+            <div id="plot-corr" class="plot tall"></div>
+            <div class="panel">
+              <div class="grid3">
+                <label><span data-i18n="site.s3.source">Dataset</span> <select id="corr-dataset"></select></label>
+                <label><span data-i18n="s3.axes">Axes</span> <select id="corr-axes"><option value="linlin" data-i18n="s3.axes.linlin">linear</option><option value="semilog" selected data-i18n="s3.axes.semilog">semi-log (ln G vs r)</option><option value="loglog" data-i18n="s3.axes.loglog">log-log</option></select></label>
+                <label><input type="checkbox" id="corr-show-fit" checked> <span data-i18n="site.s3.showFit">show fit</span></label>
+                <label><input type="checkbox" id="corr-ref-power" checked> <span data-i18n="s3.refPower">show r<sup>−1/4</sup> reference</span></label>
+                <label><input type="checkbox" id="corr-ref-exp" checked> <span data-i18n="s3.refExp">show exp(−r/ξ<sub>exact</sub>) reference</span></label>
+              </div>
+              <div id="corr-readout" class="detail"></div>
+            </div>
+          </div>
+          <div class="side">
+            <div class="panel">
+              <div class="note" data-i18n="site.s3.note">
+                G(r) = ⟨s(x)s(x+r)⟩ − ⟨s⟩² along the lattice axes, from the precomputed high-statistics tables shipped with the repository.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== scene 4 ===== -->
+    <section id="scene-coarse" class="scene hidden">
+      <div class="main">
+        <div class="panel">
+          <div class="btnrow">
+            <label><span data-i18n="s4.block">block b</span> <select id="coarse-b"><option>2</option><option selected>3</option><option>4</option></select></label>
+            <label><span data-i18n="s4.levels">levels</span> <select id="coarse-levels"><option>1</option><option>2</option><option selected>3</option></select></label>
+            <button id="coarse-run" class="primary" data-i18n="s4.run">Coarse-grain</button>
+            <label><span data-i18n="s4.crop">zoom crop: side</span> <select id="crop-size"><option>1/2</option><option selected>1/3</option><option>1/4</option><option>1/8</option></select></label>
+            <label><input type="checkbox" id="coarse-auto" checked> <span data-i18n="s4.auto">refresh every 2 s while the live chain runs</span></label>
+          </div>
+          <div id="coarse-info" class="detail"></div>
+        </div>
+        <div class="coarse-row" id="coarse-panels"></div>
+        <div class="note" data-i18n="s4.note">
+          <b>Zoom</b> cuts a sub-square and magnifies it to the size of the full lattice: at T<sub>c</sub> the crop looks statistically like the whole (scale invariance); away from T<sub>c</sub> the zoom exposes the finite correlation length. <b>Block spins</b> use the majority rule on b×b blocks (odd b: no ties). Repeating it moves an off-critical system towards a trivial fixed point (T &gt; T<sub>c</sub>: random; T &lt; T<sub>c</sub>: uniform) while the critical system keeps its look — the intuition behind the renormalization group. This is an illustration of coarse graining, not a computed RG flow.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== scene 5 ===== -->
+    <section id="scene-conformal" class="scene hidden">
+      <div class="main">
+        <div class="conf-grid">
+          <div class="panel">
+            <div class="conf-cols">
+              <div>
+                <h2 data-i18n="s5.map">Map</h2>
+                <label><span data-i18n="s5.source">Source</span> <select id="conf-source"><option value="current" data-i18n="s5.current">current configuration (live)</option></select></label>
+                <label><span data-i18n="s5.family">Family</span> <select id="conf-map">
+                  <option value="inversion" selected data-i18n="s5.fam.inversion">w = 1/(z₀ − z) on [−½, ½]², pole z₀ = ½ + d (the classic notched half-disc)</option>
+                  <option value="power" data-i18n="s5.fam.power">w = z^p on the square [a, a+1]×[−½, ½]</option>
+                  <option value="exp" data-i18n="s5.fam.exp">w = exp(s z) on [0,1]×[−½, ½]</option>
+                  <option value="mobius" data-i18n="s5.fam.mobius">disc automorphism (z−c)/(1−c̄z)</option></select></label>
+                <div id="conf-params"></div>
+              </div>
+              <div>
+                <h2 data-i18n="s5.display">Display</h2>
+                <label><input type="checkbox" id="conf-grid"> <span data-i18n="s5.gridPrefix">overlay lattice grid, every</span> <input type="number" id="conf-grid-every" value="32" min="2" style="width:4em"> <span data-i18n="s5.gridSuffix">sites</span></label>
+                <label><input type="checkbox" id="conf-mag"> <span data-i18n="s5.mag">shade by local magnification |f′|</span></label>
+                <label><span data-i18n="s5.ss">preview anti-aliasing</span> <select id="conf-ss"><option value="1" data-i18n="s5.ss.off">off (nearest site)</option><option value="2" selected data-i18n="s5.ss.2">2×2 sub-pixels</option><option value="3" data-i18n="s5.ss.3">3×3 sub-pixels</option></select></label>
+              </div>
+              <div>
+                <h2 data-i18n="site.s5.exportTitle">Download pictures (generated in the browser)</h2>
+                <div class="btnrow">
+                  <button id="conf-export" class="primary" data-i18n="site.s5.downloadMapped">Download mapped PNG</button>
+                  <button id="conf-export-orig" data-i18n="site.s5.downloadOriginal">Download original PNG</button>
+                </div>
+                <div class="hint" data-i18n="site.s5.exportHint">PNG at the on-screen resolution; the full Python version exports full-resolution pairs and comparisons.</div>
+                <div id="conf-files" class="detail"></div>
+              </div>
+            </div>
+          </div>
+          <div class="conf-view">
+            <div class="conf-cell"><canvas id="conf-orig" width="1024" height="1024"></canvas><div class="caption"><span data-i18n="s5.origCap">original square,</span> <span id="conf-orig-cap"></span></div></div>
+            <div class="conf-cell"><canvas id="conf-mapped" width="1100" height="1100"></canvas><div class="caption" id="conf-mapped-cap"></div></div>
+          </div>
+          <div id="conf-readout" class="detail"></div>
+          <div class="note" data-i18n="s5.note">
+            The right picture is the same configuration pulled back through f: every output pixel w shows the spin at z = f<sup>−1</sup>(w) (nearest site, no interpolation; blank outside f(D)). f is analytic and one-to-one on D with f′ ≠ 0, so angles are preserved and the local magnification |f′(z)| varies smoothly with position. Off criticality the finite correlation length is stretched by a position-dependent factor; at T<sub>c</sub> structure exists on all scales, so the local rescaling has nothing to single out — the picture motivates the conjecture that the critical continuum limit is conformally invariant. It is a visual statement, not a statistical test: the lattice cut-off is stretched too, and a periodic sample is a torus, not a plane region.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</section>
+
+<section class="gallery">
+  <h2 data-i18n="site.gallery.title">Gallery</h2>
+  <div class="gallery-grid">
+    <figure><img src="images/scene1_single_flip.png" alt=""><figcaption data-i18n="site.gallery.c1">Scene 1 — a small lattice with the last Metropolis step highlighted.</figcaption></figure>
+    <figure><img src="images/scene2_phase.png" alt=""><figcaption data-i18n="site.gallery.c2">Scene 2 — live lattice at T_c with time series, histogram and Onsager curves.</figcaption></figure>
+    <figure><img src="images/scene4_coarse.png" alt=""><figcaption data-i18n="site.gallery.c3">Scene 4 — zoom crop and majority-rule block spins of a critical configuration.</figcaption></figure>
+    <figure><img src="images/scene5_conformal.png" alt=""><figcaption data-i18n="site.gallery.c4">Scene 5 — a critical configuration mapped by w = 1/(z₀ − z).</figcaption></figure>
+  </div>
+</section>
+
+<footer>
+  <p data-i18n="site.footer">MIT License. This static demo is hosted on GitHub Pages; the full version is described in the repository README.</p>
+  <p class="hint" data-i18n="site.limits">Static demo limits: live lattices up to 256 × 256, no file export of configurations, correlation data come from the shipped precomputed tables, and the conformal-map export is limited to the on-screen resolution.</p>
+</footer>
+
+<script src="static/i18n.js"></script>
+<script src="static/site-i18n.js"></script>
+<script src="static/sim.js"></script>
+<script src="static/conformal_maps.js"></script>
+<script src="static/app.js"></script>
+<script src="static/scenes.js"></script>
+</body>
+</html>

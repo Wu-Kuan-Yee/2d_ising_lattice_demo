@@ -4,6 +4,8 @@
 
 这是一个用于二维 Ising 模型的交互式数值实验室。真正的蒙特卡洛模拟在 Python 中运行（由 numba 编译的 Metropolis 与 Wolff 内核），并由一个网页驱动：手动翻转单个自旋、观察相变的实时发生、测量带可靠误差棒的关联函数、对临界构型做粗粒化，以及通过共形映射观察临界构型。页面上显示的每一个数字都来自真实的模拟，并与精确结果（Onsager、Kaufman、McCoy–Wu）核对。
 
+> **在线演示（纯静态，浏览器内直接运行）：** <https://wu-kuan-yee.github.io/2d_ising_lattice_demo/> —— 打开网页即可操作，无需安装 Python。它包含全部五个交互场景：实时模拟在浏览器中用 JavaScript 计算（晶格最大 256×256），关联函数展示随仓库附带的高统计量预计算表格；完整功能（更大的晶格、完整误差分析、服务器端导出）请按下面的步骤在本地运行 Python 版。
+
 ![T = 1.1 Tc 与 T = Tc 的构型，以及它们在 Möbius 映射 w = 1/(z0 − z) 下的像](docs/images/conformal_comparison.png)
 
 *1024 × 1024 格点在 $T_c$ 之上（上）与 $T_c$ 处（下）的平衡构型，每幅图都与其在 Möbius 映射 $w = 1/(z_0-z)$ 下的像并排展示。在 $T_c$ 之上，有限的关联长度被一个依赖位置的因子拉伸；在 $T_c$ 处，结构出现在每一个尺度上。*
@@ -185,9 +187,10 @@ ruff check .
 - 共形映射与渲染器；
 - worker（固定的采样间隔、命令校验）；
 - REST/WebSocket API，使用真实的 worker 进程；
-- 浏览器映射代码与 Python 映射代码的一致性（需要 `node`）。
+- 浏览器映射代码与 Python 映射代码的一致性（需要 `node`）；
+- 静态演示站点 `docs/`（`tests/test_static_site.py`，用普通 HTTP 服务驱动无头浏览器）。
 
-一个浏览器冒烟测试会在无头 Chromium 中驱动全部五个场景，并在出现任何 JavaScript 错误时失败。要启用它，请运行 `pip install -e ".[ui]"`，然后运行 `python -m playwright install chromium`。
+一个浏览器冒烟测试会在无头 Chromium 中驱动全部五个场景，并在出现任何 JavaScript 错误时失败。要启用它，请运行 `pip install -e ".[ui]"`，然后运行 `python -m playwright install chromium`；静态演示页的测试同样需要这些依赖。
 
 [`docs/architecture.md`](docs/architecture.md) 描述了进程、WebSocket 协议和 REST API。CI 工作流 `.github/workflows/ci.yml` 会在每次推送时运行 lint、测试、快速验证和浏览器测试。
 
@@ -196,13 +199,18 @@ ising/      计算部分，不含 Web 代码：内核、采样器、精确结果
             粗粒化、共形映射与渲染、绘图、文件 I/O
 server/     FastAPI 应用（REST + WebSocket）、实时链 worker 进程、单次翻转演示格点
 web/        页面：index.html、app.js、每个场景一个 scene_*.js、conformal_maps.js、内置 plotly.js
-scripts/    批量实验、图像导出、验证、基准测试
+scripts/    批量实验、图像导出、验证、基准测试、静态演示数据导出（make_static_data.py）
 tests/      pytest 测试套件
 data/       随附的构型与 G(r) 表格、验证报告
-docs/       架构说明、README 图片
+docs/       架构说明、README 图片、GitHub Pages 静态演示（index.html、static/、data/）
 figures/    导出的图片（不纳入版本控制）
 .github/    CI 工作流
 ```
+
+静态演示页的文件均为纯静态资源，由 GitHub Pages 直接从 `docs/` 发布。`docs/static/` 中的
+`i18n.js`、`conformal_maps.js` 和 `plotly-basic.min.js` 是 `web/` 中相应文件的副本；
+修改 `data/` 中的构型或关联数据后，运行 `python scripts/make_static_data.py` 重新生成
+`docs/data/*.json`。
 
 ## 参考文献
 
