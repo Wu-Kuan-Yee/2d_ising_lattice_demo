@@ -11,6 +11,22 @@
     return c;
   }
 
+  function originText(o) {
+    if (o === 'live simulation') return I18N.t('s4.origin.live');
+    const m = /^saved configuration (.*)$/.exec(o || '');
+    return m ? I18N.t('s4.origin.saved', { name: m[1] }) : (o || '');
+  }
+  function ruleText(r) {
+    if (r === 'majority rule (ties broken randomly)') return I18N.t('s4.rule.ties');
+    if (r === 'majority rule (odd block, no ties)') return I18N.t('s4.rule.odd');
+    return r || '';
+  }
+  function statusText(m) {
+    if (m.phase) return I18N.phase(m.phase);
+    const fm = /^saved from the live simulation \(phase: (.*)\)$/.exec(m.status || '');
+    return fm ? I18N.t('s4.status.saved', { phase: I18N.phase(fm[1]) }) : (m.status || '');
+  }
+
   let busy = false, lastRun = 0, lastCfg = '';
   async function run() {
     const src = $('coarse-source').value, b = +$('coarse-b').value, levels = +$('coarse-levels').value;
@@ -20,13 +36,13 @@
       const r = await App.api('/api/coarse', { source: src, b, levels });
       $('coarse-panels').innerHTML = '';
       const m = r.meta, T = m.T, L0 = r.levels[0].L;
-      $('coarse-info').textContent = `${m.origin} — L = ${L0}, T = ${(+T).toFixed(3)} = ${(T / TC).toFixed(3)} Tc, ${m.algorithm}, ${m.phase || m.status || ''}\nrule: ${r.rule}, b = ${b}`;
+      $('coarse-info').textContent = I18N.t('s4.info', { origin: originText(m.origin), L: L0, T: (+T).toFixed(3), Tc: (T / TC).toFixed(3), alg: I18N.algorithm(m.algorithm), phase: statusText(m), rule: ruleText(r.rule), b });
       const lv = r.levels.map(x => ({ L: x.L, spins: App.unpackBits(App.packedToBytes(x.spins), x.L * x.L) }));
-      App.drawLattice(panel('original', `L = ${L0}`), lv[0].spins, L0, null);
+      App.drawLattice(panel(I18N.t('s4.original'), `L = ${L0}`), lv[0].spins, L0, null);
       const frac = { '1/2': 2, '1/3': 3, '1/4': 4, '1/8': 8 }[$('crop-size').value];
       const size = Math.floor(L0 / frac), i0 = Math.floor((L0 - size) / 2);
-      App.drawLattice(panel('zoom', `central ${size}×${size} sub-square magnified ×${frac}`), lv[0].spins, L0, null, { crop: { i: i0, j: i0, size } });
-      for (let k = 1; k < lv.length; k++) App.drawLattice(panel(`block spins ×${k}`, `b = ${b} majority rule applied ${k}×: ${lv[k].L}×${lv[k].L} block spins, each shown at ${Math.pow(b, k)}× size`), lv[k].spins, lv[k].L, null);
+      App.drawLattice(panel(I18N.t('s4.zoom'), I18N.t('s4.zoomCap', { size, frac })), lv[0].spins, L0, null, { crop: { i: i0, j: i0, size } });
+      for (let k = 1; k < lv.length; k++) App.drawLattice(panel(I18N.t('s4.blockTitle', { k }), I18N.t('s4.blockCap', { b, k, L: lv[k].L, scale: Math.pow(b, k) })), lv[k].spins, lv[k].L, null);
     } catch (e) { App.error(e); }
     busy = false;
   }
@@ -44,7 +60,7 @@
     ['coarse-b', 'coarse-levels', 'crop-size'].forEach(id => $(id).addEventListener('change', run));
     App.on('configs', list => {
       const sel = $('coarse-source');
-      sel.innerHTML = '<option value="current">current configuration</option>' + App.configOptions(list);
+      sel.innerHTML = `<option value="current">${App.esc(I18N.t('s4.current'))}</option>` + App.configOptions(list);
     });
     App.on('scene', n => { if (n === 'coarse' && !$('coarse-panels').children.length && App.state.frame) run(); });
   });

@@ -68,13 +68,13 @@ App.connect = function () {
   ws.binaryType = 'arraybuffer';
   this.ws = ws;
   const conn = document.getElementById('st-conn');
-  ws.onopen = () => { conn.textContent = 'connected'; conn.className = 'chip ok'; };
-  ws.onclose = () => { conn.textContent = 'disconnected – retrying'; conn.className = 'chip bad'; setTimeout(() => App.connect(), 1500); };
+  ws.onopen = () => { conn.textContent = I18N.t('st.connected'); conn.className = 'chip ok'; };
+  ws.onclose = () => { conn.textContent = I18N.t('st.disconnected'); conn.className = 'chip bad'; setTimeout(() => App.connect(), 1500); };
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'status') { App.state.status = msg; App.updateStatusBar(msg); App.emit('status', msg); }
-      else if (msg.type === 'error') App.error(new Error('worker: ' + msg.text.split('\n').slice(-2).join(' ')));
+      else if (msg.type === 'error') App.error(new Error(I18N.t('app.workerError', { text: msg.text.split('\n').slice(-2).join(' ') })));
     } else {
       const bytes = new Uint8Array(ev.data);
       let nl = bytes.indexOf(10);
@@ -90,18 +90,23 @@ App.connect = function () {
 
 App.updateStatusBar = function (s) {
   const ph = document.getElementById('st-phase');
-  ph.textContent = (s.running ? '▶ ' : '❚❚ ') + (s.phase === 'sampling' ? 'sampling (statistics on)' : 'equilibrating');
+  ph.textContent = (s.running ? '▶ ' : '❚❚ ') + (s.phase === 'sampling' ? I18N.t('st.sampling') : I18N.t('st.equilibrating'));
   ph.className = 'chip ' + (s.phase === 'sampling' ? 'ok' : 'warn');
   document.getElementById('st-T').textContent = `T = ${s.T.toFixed(3)} = ${s.T_over_Tc.toFixed(3)} Tc`;
-  document.getElementById('st-L').textContent = `L = ${s.L} (${s.periodic ? 'periodic' : 'free'}), seed ${s.seed}`;
-  document.getElementById('st-alg').textContent = s.algorithm === 'wolff' ? 'Wolff' : 'Metropolis';
-  const t = s.mc_unit === 'sweeps' ? `${s.mc_time.toFixed(0)} sweeps` : `${s.mc_time} cluster flips (≈ ${s.equivalent_sweeps.toFixed(1)} sweeps)`;
-  document.getElementById('st-time').textContent = t + (s.source && s.source !== 'fresh' ? ' · ' + s.source : '');
+  document.getElementById('st-L').textContent = I18N.t('st.L', { L: s.L, bc: s.periodic ? I18N.t('st.periodic') : I18N.t('st.free'), seed: s.seed });
+  document.getElementById('st-alg').textContent = I18N.algorithm(s.algorithm);
+  const timeTxt = s.mc_unit === 'sweeps' ? I18N.t('st.sweeps', { n: s.mc_time.toFixed(0) }) : I18N.t('st.clusterFlips', { n: s.mc_time, eq: s.equivalent_sweeps.toFixed(1) });
+  let srcTxt = '';
+  if (s.source && s.source !== 'fresh') {
+    const m = /^loaded: (.*)$/.exec(s.source);
+    srcTxt = ' · ' + (m ? I18N.t('st.loadedSource', { name: m[1] }) : s.source);
+  }
+  document.getElementById('st-time').textContent = timeTxt + srcTxt;
   document.getElementById('st-obs').textContent = `e = ${App.fmt(s.e, 4)}, m = ${App.fmt(s.m, 4)}`;
-  let rate = s.running ? `${s.rate_units_per_s.toFixed(0)} ${s.mc_unit}/s` : 'paused';
-  if (s.phase === 'sampling' && s.sample_units) rate += ` · measuring every ${s.sample_units} ${s.mc_unit}`;
-  if (s.algorithm === 'wolff' && s.last_cluster_frac != null) rate += ` · cluster ${(100 * s.last_cluster_frac).toFixed(1)}% of N`;
-  if (s.algorithm === 'metropolis' && s.acceptance != null) rate += ` · acceptance ${(100 * s.acceptance).toFixed(1)}%`;
+  let rate = s.running ? `${s.rate_units_per_s.toFixed(0)} ${I18N.unit(s.mc_unit)}/s` : I18N.t('st.paused');
+  if (s.phase === 'sampling' && s.sample_units) rate += I18N.t('st.measuring', { n: s.sample_units, unit: I18N.unit(s.mc_unit) });
+  if (s.algorithm === 'wolff' && s.last_cluster_frac != null) rate += I18N.t('st.clusterFrac', { p: (100 * s.last_cluster_frac).toFixed(1) });
+  if (s.algorithm === 'metropolis' && s.acceptance != null) rate += I18N.t('st.acceptance', { p: (100 * s.acceptance).toFixed(1) });
   document.getElementById('st-rate').textContent = rate;
   if (!App.state.dragging) {
     document.getElementById('T-slider').value = s.T;
@@ -135,12 +140,12 @@ App.bindSimControls = function () {
   $('speed-select').addEventListener('change', () => App.send({ cmd: 'options', speed: +$('speed-select').value }));
   $('opt-cluster').addEventListener('change', () => App.send({ cmd: 'options', highlight_cluster: $('opt-cluster').checked }));
   $('btn-save').addEventListener('click', async () => {
-    try { const r = await App.api('/api/save', { name: null }); $('save-hint').textContent = `saved data/configs/${r.name}.npz`; await App.refreshConfigs(); }
+    try { const r = await App.api('/api/save', { name: null }); $('save-hint').textContent = I18N.t('app.saveHint', { name: r.name }); await App.refreshConfigs(); }
     catch (e) { App.error(e); }
   });
   $('load-select').addEventListener('change', async () => {
     const name = $('load-select').value; if (!name) return;
-    try { await App.api('/api/load', { name }); $('save-hint').textContent = `loaded ${name} (paused; press Start)`; } catch (e) { App.error(e); }
+    try { await App.api('/api/load', { name }); $('save-hint').textContent = I18N.t('app.loadHint', { name }); } catch (e) { App.error(e); }
     $('load-select').value = '';
   });
   const synced = {};
@@ -158,7 +163,7 @@ App.refreshConfigs = async function () {
     const list = await App.api('/api/configs');
     App.state.configs = list;
     const sel = document.getElementById('load-select');
-    sel.innerHTML = '<option value="">load saved…</option>' + App.configOptions(list);
+    sel.innerHTML = `<option value="">${App.esc(I18N.t('sim.loadSaved'))}</option>` + App.configOptions(list);
     App.emit('configs', list);
   } catch (e) { App.error(e); }
 };
@@ -179,5 +184,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   App.refreshConfigs();
   try { App.state.exact = await App.api('/api/exact'); App.emit('exact', App.state.exact); } catch (e) { App.error(e); }
   App.emit('ready');
-  App.showScene('lattice');
+  let startScene = 'lattice';
+  try { startScene = sessionStorage.getItem('ising.scene') || 'lattice'; sessionStorage.removeItem('ising.scene'); } catch (e) { /* ignore */ }
+  if (!document.getElementById('scene-' + startScene)) startScene = 'lattice';
+  App.showScene(startScene);
 });

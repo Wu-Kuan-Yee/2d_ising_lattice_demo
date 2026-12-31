@@ -54,7 +54,7 @@ def page(base_url):
             browser = p.chromium.launch()
         except Exception as e:  # no browser installed
             pytest.skip(f"chromium not available: {e}")
-        pg = browser.new_page(viewport=dict(width=1440, height=900))
+        pg = browser.new_page(viewport=dict(width=1440, height=900), locale="en-US")
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and pg.errors.append(m.text))
@@ -112,6 +112,18 @@ def test_scene5_conformal_picture(page):
     page.select_option("#conf-map", "power")
     page.wait_for_function("document.getElementById('conf-readout').textContent.includes('w = z^2')")
     page.click("#btn-pause")
+
+
+def test_language_switch(page):
+    page.select_option("#lang-select", "zh")
+    page.wait_for_function("document.getElementById('st-conn').textContent === '已连接'")
+    assert "晶格与单次翻转" in page.text_content("#tabs")
+    # a language switch reloads the page but stays on the scene that was open
+    assert page.evaluate("document.querySelector('#tabs button.active').dataset.scene") == "conformal"
+    page.select_option("#lang-select", "en")
+    page.wait_for_function("document.getElementById('st-conn').textContent === 'connected'")
+    assert "Lattice" in page.text_content("#tabs")
+    assert page.evaluate("document.querySelector('#tabs button.active').dataset.scene") == "conformal"
 
 
 def test_no_javascript_errors(page):

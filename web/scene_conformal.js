@@ -5,6 +5,11 @@
   let source = { spins: null, L: 0, T: 0, label: '' };   // what is being shown
   let params = {}, pending = false, lastRender = 0;
 
+  function domainText(map) {
+    if (map.name === 'mobius') return I18N.t('s5.domain.disc');
+    return I18N.t('s5.domain.square', { x0: map.x0.toFixed(2), x1: (map.x0 + 1).toFixed(2), y0: map.y0.toFixed(2), y1: (map.y0 + 1).toFixed(2) });
+  }
+
   function currentMap() {
     const fam = $('conf-map').value;
     return ConformalMaps.make(fam, params[fam] || {});
@@ -16,7 +21,7 @@
     const box = $('conf-params'); box.innerHTML = '';
     for (const c of F.controls) {
       const lab = document.createElement('label');
-      lab.innerHTML = `${c.label}: <span class="mono" id="conf-val-${c.key}">${params[fam][c.key]}</span><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${params[fam][c.key]}">`;
+      lab.innerHTML = `${I18N.t('s5.ctrl.' + c.key)}: <span class="mono" id="conf-val-${c.key}">${params[fam][c.key]}</span><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${params[fam][c.key]}">`;
       const inp = lab.querySelector('input');
       inp.addEventListener('input', () => { params[fam][c.key] = +inp.value; $('conf-val-' + c.key).textContent = (+inp.value).toFixed(2); schedule(); });
       box.appendChild(lab);
@@ -40,7 +45,7 @@
     const L = source.L;
     const cap = `${source.label}`;
     $('conf-orig-cap').textContent = cap;
-    if (!map.valid()) { $('conf-readout').textContent = 'invalid parameters: the map must be one-to-one on the domain (inversion: d > 0; power: p·atan(1/2a) < π; exp: s < 2π; Möbius: |c| < 1)'; return; }
+    if (!map.valid()) { $('conf-readout').textContent = I18N.t('s5.invalid'); return; }
     // original (blank the corners for the disc domain)
     const octx = orig.getContext('2d');
     if (map.name === 'mobius') {
@@ -67,11 +72,12 @@
     }
     const g = res.geom;
     const cellPx = res.ppu / L;   // output pixels per unit-length lattice cell before magnification
-    $('conf-mapped-cap').textContent = `${map.formula} — image of the ${map.domainText()}`;
-    $('conf-readout').textContent = `${map.formula}\ndomain D: ${map.domainText()}\n|f′| ranges from ${g.magMin.toFixed(3)} to ${g.magMax.toFixed(3)} over D (ratio ${(g.magMax / g.magMin).toFixed(2)})\n` +
-      `screen: one lattice cell covers ${(cellPx * g.magMin).toFixed(2)} – ${(cellPx * g.magMax).toFixed(2)} px` +
-      (res.supersample > 1 ? ` (cells below 1 px are area-averaged over ${res.supersample}×${res.supersample} sub-pixels, hence the grey)` : ' (< 1 px: the preview undersamples)') +
-      `\nrender ${(performance.now() - t0).toFixed(0)} ms`;
+    const domain = domainText(map);
+    $('conf-mapped-cap').textContent = I18N.t('s5.mappedCap', { formula: map.formula, domain });
+    $('conf-readout').textContent = I18N.t('s5.readout', { formula: map.formula, domain, min: g.magMin.toFixed(3), max: g.magMax.toFixed(3), ratio: (g.magMax / g.magMin).toFixed(2),
+      lo: (cellPx * g.magMin).toFixed(2), hi: (cellPx * g.magMax).toFixed(2),
+      avg: res.supersample > 1 ? I18N.t('s5.avg', { n: res.supersample }) : I18N.t('s5.undersample'),
+      ms: (performance.now() - t0).toFixed(0) });
   }
 
   function schedule() { if (pending) return; pending = true; requestAnimationFrame(render); }
@@ -87,7 +93,7 @@
   function useFrame(f) {
     if ($('conf-source').value !== 'current' || App.state.scene !== 'conformal') return;
     const now = performance.now(); if (now - lastRender < 250) return; lastRender = now;
-    source = { spins: f.spins, L: f.L, T: f.T, label: `live, L = ${f.L}, T = ${f.T.toFixed(3)} = ${(f.T / TC).toFixed(3)} Tc, ${f.phase}` };
+    source = { spins: f.spins, L: f.L, T: f.T, label: I18N.t('s5.label.live', { L: f.L, T: f.T.toFixed(3), Tc: (f.T / TC).toFixed(3), phase: I18N.phase(f.phase) }) };
     schedule();
   }
 
@@ -100,7 +106,7 @@
       const buf = new Uint8Array(await r.arrayBuffer());
       const nl = buf.indexOf(10), head = JSON.parse(new TextDecoder().decode(buf.subarray(0, nl)));
       const L = head.L, m = head.meta;
-      source = { spins: App.unpackBits(buf.subarray(nl + 1), L * L), L, T: m.T, label: `${name}: L = ${L}, T = ${(+m.T).toFixed(3)} = ${(+m.T_over_Tc).toFixed(3)} Tc (saved)` };
+      source = { spins: App.unpackBits(buf.subarray(nl + 1), L * L), L, T: m.T, label: I18N.t('s5.label.saved', { name, L, T: (+m.T).toFixed(3), Tc: (+m.T_over_Tc).toFixed(3) }) };
       schedule();
     } catch (e) { App.error(e); }
   }
@@ -109,16 +115,16 @@
 
   async function exportPair() {
     try {
-      $('conf-files').textContent = 'rendering on the server…';
+      $('conf-files').textContent = I18N.t('s5.rendering');
       const r = await App.api('/api/conformal/export', { source: $('conf-source').value, map: mapSpec(), pixels_per_cell: +$('conf-ppc').value || 1, grid_every: $('conf-grid').checked ? +$('conf-grid-every').value : null });
-      showFiles(r.files, `exported ${r.label}: mapped image ${r.info.geometry.width}×${r.info.geometry.height} px`);
+      showFiles(r.files, I18N.t('s5.exported', { label: r.label, w: r.info.geometry.width, h: r.info.geometry.height }));
     } catch (e) { App.error(e); $('conf-files').textContent = ''; }
   }
   async function exportCompare() {
     try {
-      $('conf-files').textContent = 'rendering on the server…';
+      $('conf-files').textContent = I18N.t('s5.rendering');
       const r = await App.api('/api/conformal/compare', { sources: [$('conf-cmpA').value, $('conf-cmpB').value], map: mapSpec(), pixels_per_cell: +$('conf-ppc').value || 1, grid_every: $('conf-grid').checked ? +$('conf-grid-every').value : null });
-      showFiles(r.files, `exported comparison ${r.label}`);
+      showFiles(r.files, I18N.t('s5.exportedCompare', { label: r.label }));
     } catch (e) { App.error(e); $('conf-files').textContent = ''; }
   }
   function showFiles(files, head) {
@@ -135,9 +141,9 @@
     $('conf-compare').addEventListener('click', exportCompare);
     App.on('configs', list => {
       const opts = App.configOptions(list);
-      $('conf-source').innerHTML = '<option value="current">current configuration (live)</option>' + opts;
-      $('conf-cmpA').innerHTML = '<option value="current">current</option>' + opts;
-      $('conf-cmpB').innerHTML = '<option value="current">current</option>' + opts;
+      $('conf-source').innerHTML = `<option value="current">${App.esc(I18N.t('s5.current'))}</option>` + opts;
+      $('conf-cmpA').innerHTML = `<option value="current">${App.esc(I18N.t('s5.currentShort'))}</option>` + opts;
+      $('conf-cmpB').innerHTML = `<option value="current">${App.esc(I18N.t('s5.currentShort'))}</option>` + opts;
       const a = list.find(c => /T1\.100Tc/.test(c.name) && /L1024/.test(c.name)), b = list.find(c => /T1\.000Tc/.test(c.name) && /L1024/.test(c.name));
       if (a) $('conf-cmpA').value = a.name; if (b) $('conf-cmpB').value = b.name;
     });

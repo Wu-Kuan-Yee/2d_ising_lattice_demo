@@ -38,17 +38,15 @@
   function describe() {
     const s = state, l = s.last;
     $('demo-T-label').innerHTML = `T = ${s.T.toFixed(3)} = ${(s.T / TC).toFixed(3)} T<sub>c</sub>`;
-    $('demo-stats').textContent = `L = ${s.L} (${s.periodic ? 'periodic' : 'free'}), N = ${s.L * s.L} spins\n` +
+    $('demo-stats').textContent = I18N.t('s1.stats.L', { L: s.L, bc: s.periodic ? I18N.t('st.periodic') : I18N.t('st.free'), N: s.L * s.L }) + '\n' +
       `E = ${s.energy}   e = E/N = ${s.energy_per_site.toFixed(4)}\nm = ${s.magnetization.toFixed(4)}\n` +
-      `attempts ${s.attempts}, accepted ${s.accepted}` + (s.attempts ? ` (${(100 * s.accepted / s.attempts).toFixed(1)}%)` : '');
-    if (!l) { $('demo-detail').textContent = 'no single-step details (run buttons use the compiled kernel)'; return; }
-    const pTxt = l.dE <= 0 ? '1 (ΔE ≤ 0: always accepted)' : `exp(−${l.dE}/${l.T.toFixed(3)}) = ${l.p.toFixed(4)}`;
-    $('demo-detail').textContent =
-      `site (row ${l.i}, col ${l.j}):  s = ${l.s > 0 ? '+1' : '−1'}\n` +
-      `neighbour sum h = ${l.h}   (${l.neighbours.length} neighbours, blue)\n` +
-      `ΔE = 2 s h = ${l.dE}\n` +
-      `acceptance p = min(1, e^(−ΔE/T)) = ${pTxt}\n` +
-      (l.dE > 0 ? `random u = ${l.u.toFixed(4)}  →  ${l.accepted ? 'u < p: FLIP (green)' : 'u ≥ p: keep (red)'}` : `→ FLIP (green)`);
+      I18N.t('s1.stats.attempts', { a: s.attempts, acc: s.accepted }) + (s.attempts ? ` (${(100 * s.accepted / s.attempts).toFixed(1)}%)` : '');
+    if (!l) { $('demo-detail').textContent = I18N.t('s1.noDetail'); return; }
+    const pTxt = l.dE <= 0 ? I18N.t('s1.pAlways') : `exp(−${l.dE}/${l.T.toFixed(3)}) = ${l.p.toFixed(4)}`;
+    $('demo-detail').textContent = I18N.t('s1.detail', { i: l.i, j: l.j, s: l.s > 0 ? '+1' : '−1', h: l.h, k: l.neighbours.length, dE: l.dE, p: pTxt }) + '\n' +
+      (l.dE > 0
+        ? I18N.t('s1.randomU', { u: l.u.toFixed(4), outcome: l.accepted ? I18N.t('s1.flip') : I18N.t('s1.keep') })
+        : I18N.t('s1.alwaysFlip'));
   }
 
   async function call(path, body) { try { state = await App.api(path, body); draw(); describe(); } catch (e) { App.error(e); } }

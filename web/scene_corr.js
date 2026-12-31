@@ -33,12 +33,12 @@
     const r = c.r.filter(r => r >= rmin && r <= L / 2);
     if ($('corr-ref-power').checked) {
       const A = c.G[k0] * Math.pow(c.r[k0], 0.25);
-      out.push({ x: r, y: r.map(x => A * Math.pow(x, -0.25)), name: 'reference r^(−1/4) (critical, L = ∞), normalised at r_min', mode: 'lines', line: { color: '#888', dash: 'dot', width: 1.5 } });
+      out.push({ x: r, y: r.map(x => A * Math.pow(x, -0.25)), name: I18N.t('s3.refPowerName'), mode: 'lines', line: { color: '#888', dash: 'dot', width: 1.5 } });
     }
     if ($('corr-ref-exp').checked && Math.abs(T / TC - 1) > 0.0005) {
       const xi = xiExact(T), p = T > TC ? 0.5 : 2;          // exact asymptotics: r^(−1/2) e^(−r/ξ) above Tc, r^(−2) e^(−r/ξ) below
       const A = c.G[k0] / (Math.exp(-c.r[k0] / xi) * Math.pow(c.r[k0], -p));
-      out.push({ x: r, y: r.map(x => A * Math.exp(-x / xi) * Math.pow(x, -p)), name: `reference r^(−${p}) exp(−r/ξ), exact ξ(T) = ${xi.toFixed(2)} (L = ∞${T < TC ? ', ordered phase' : ''}), normalised at r_min`, mode: 'lines', line: { color: '#888', dash: 'dash', width: 1.5 } });
+      out.push({ x: r, y: r.map(x => A * Math.exp(-x / xi) * Math.pow(x, -p)), name: I18N.t('s3.refExpName', { p, xi: xi.toFixed(2), phase: T < TC ? I18N.t('s3.ordered') : '' }), mode: 'lines', line: { color: '#888', dash: 'dash', width: 1.5 } });
     }
     return out;
   }
@@ -49,35 +49,42 @@
     const traces = [];
     const axes = $('corr-axes').value;
     let text = '';
-    const add = (c, label, color, T, L) => {
+    const add = (c, label, color, T, L, kind) => {
       const keep = c.r.map((r, k) => k).filter(k => c.r[k] > 0);
       traces.push({ x: keep.map(k => c.r[k]), y: keep.map(k => c.G[k]), error_y: { type: 'data', array: keep.map(k => c.err[k]), visible: true, thickness: 1 },
         name: label, mode: 'markers', marker: { color, size: 6 } });
       const fc = fitCurve(c.fit, c.fit_kind, c.r);
-      if (fc) traces.push({ x: fc.x, y: fc.y, name: `fit ${c.fit_kind === 'power' ? 'A r^(−η)' : (c.fit.prefactor ? `A r^(−${c.fit.prefactor}) e^(−r/ξ)` : 'A e^(−r/ξ)')} on [${c.fit.rmin}, ${c.fit.rmax}] (${label.split(' ')[0]})`, mode: 'lines', line: { color, width: 2.5 } });
+      const formula = c.fit_kind === 'power' ? 'A r^(−η)' : (c.fit.prefactor ? `A r^(−${c.fit.prefactor}) e^(−r/ξ)` : 'A e^(−r/ξ)');
+      if (fc) traces.push({ x: fc.x, y: fc.y, name: I18N.t('s3.fitName', { formula, rmin: c.fit.rmin, rmax: c.fit.rmax, which: I18N.t(kind === 'live' ? 's3.kind.live' : 's3.kind.pre') }), mode: 'lines', line: { color, width: 2.5 } });
       traces.push(...refTraces(c, T, L, color));
     };
     if (live) {
-      add(live, `live: L = ${s.L}, T = ${(s.T / TC).toFixed(3)} Tc, ${live.n_samples} samples`, '#23509c', s.T, s.L);
+      add(live, I18N.t('s3.liveName', { L: s.L, T: (s.T / TC).toFixed(3), n: live.n_samples }), '#23509c', s.T, s.L, 'live');
       const f = live.fit;
       const nearTc = Math.abs(s.T / TC - 1) < 0.05;
-      text += `LIVE  (${s.algorithm}, ${s.periodic ? 'periodic' : 'free'}, seed ${s.seed})\n` +
-        `samples ${live.n_samples}, block size ${live.block_size} (τ_int[m²] ≈ ${App.fmt(live.tau_int_m2, 1)}), ${live.n_blocks} blocks → jackknife errors\n` +
-        `subtracted constant ${live.subtract === 'none' ? 'none' : live.subtract === 'mean' ? '⟨m⟩²' : '⟨|m|⟩²'} = ${live.const == null ? '–' : live.const.toExponential(3)}   (⟨m⟩ = ${App.fmt(live.m_mean, 4)}, ⟨|m|⟩ = ${App.fmt(live.mabs_mean, 4)})\n` +
-        (f ? (live.fit_kind === 'power' ? `power-law fit r ∈ [${f.rmin}, ${f.rmax}]: η = ${App.fmt(f.eta, 4)} ± ${App.fmt(f.eta_err, 4)}   (theory 1/4 = 2Δσ)\n`
-          : `exponential fit r ∈ [${f.rmin}, ${f.rmax}]${f.prefactor ? ` with r^(−${f.prefactor})` : ''}: ξ = ${App.fmt(f.xi, 3)} ± ${App.fmt(f.xi_err, 3)}   (exact L = ∞: ${s.T > TC ? xiExact(s.T).toFixed(3) : (s.T < TC ? xiExact(s.T).toFixed(3) + ' [ordered phase; asymptotic form r^(−2) e^(−r/ξ)]' : '∞')})\n`) : 'fit: not enough points\n') +
-        (s.algorithm === 'metropolis' && nearTc ? `note: with Metropolis near Tc the true autocorrelation time is ~L^2.2 sweeps (≈ ${Math.round(Math.pow(s.L, 2.17)).toExponential(1)} here); a short run underestimates τ_int and the errors — use Wolff for statistics\n` : '');
+      const bc = s.periodic ? I18N.t('st.periodic') : I18N.t('st.free');
+      text += I18N.t('s3.r.liveHeader', { alg: I18N.algorithm(s.algorithm), bc, seed: s.seed }) + '\n' +
+        I18N.t('s3.r.samples', { n: live.n_samples, b: live.block_size, tau: App.fmt(live.tau_int_m2, 1), nb: live.n_blocks }) + '\n' +
+        I18N.t('s3.r.subtract', { c: I18N.subtract(live.subtract), val: live.const == null ? '–' : live.const.toExponential(3), m: App.fmt(live.m_mean, 4), mabs: App.fmt(live.mabs_mean, 4) }) + '\n' +
+        (f ? (live.fit_kind === 'power'
+          ? I18N.t('s3.r.powerFit', { rmin: f.rmin, rmax: f.rmax, eta: App.fmt(f.eta, 4), err: App.fmt(f.eta_err, 4) }) + '\n'
+          : I18N.t('s3.r.expFit', { rmin: f.rmin, rmax: f.rmax, prefactor: f.prefactor ? I18N.t('s3.r.prefactor', { p: f.prefactor }) : '', xi: App.fmt(f.xi, 3), err: App.fmt(f.xi_err, 3),
+              exact: s.T > TC ? xiExact(s.T).toFixed(3) : (s.T < TC ? xiExact(s.T).toFixed(3) + I18N.t('s3.r.ordered') : '∞') }) + '\n')
+          : I18N.t('s3.r.noFit') + '\n') +
+        (s.algorithm === 'metropolis' && nearTc ? I18N.t('s3.r.metroNote', { x: Math.round(Math.pow(s.L, 2.17)).toExponential(1) }) : '');
     } else {
-      text += 'LIVE: no samples yet — press "Start sampling" in the Simulation panel (G(r) accumulates only in the sampling phase).\n';
+      text += I18N.t('s3.r.noSamples');
     }
     if (pre) {
       const m = pre.meta;
-      add(pre, `precomputed: L = ${m.L}, T = ${m.T_over_Tc.toFixed(3)} Tc, ${m.n_chains}×${m.n_samples_per_chain} samples`, '#b5321f', m.T, m.L);
+      add(pre, I18N.t('s3.preName', { L: m.L, T: m.T_over_Tc.toFixed(3), n: `${m.n_chains}×${m.n_samples_per_chain}` }), '#b5321f', m.T, m.L, 'pre');
       const f = pre.fit;
-      text += `\nPRECOMPUTED ${pre.name}  (${m.n_chains} independent chains × ${m.n_samples_per_chain} samples, errors over chains, generated by ${m.source})\n` +
-        `⟨e⟩ = ${m.e_mean.toFixed(5)} ± ${m.e_err.toFixed(5)} (exact L=∞: ${m.e_exact_infinite.toFixed(5)}); subtract ${pre.subtract}\n` +
-        (f ? (pre.fit_kind === 'power' ? `power-law fit r ∈ [${f.rmin}, ${f.rmax}]: η = ${App.fmt(f.eta, 4)} ± ${App.fmt(f.eta_err, 4)}\n`
-          : `exponential fit r ∈ [${f.rmin}, ${f.rmax}]${f.prefactor ? ` with r^(−${f.prefactor})` : ''}: ξ = ${App.fmt(f.xi, 3)} ± ${App.fmt(f.xi_err, 3)}   (exact L = ∞: ${m.xi_exact_infinite === null ? '∞' : (+m.xi_exact_infinite).toFixed(3)})\n`) : '');
+      text += '\n' + I18N.t('s3.r.preHeader', { name: pre.name, nc: m.n_chains, ns: m.n_samples_per_chain, src: m.source }) + '\n' +
+        I18N.t('s3.r.preEnergy', { e: m.e_mean.toFixed(5), err: m.e_err.toFixed(5), exact: m.e_exact_infinite.toFixed(5), sub: I18N.subtract(pre.subtract) }) + '\n' +
+        (f ? (pre.fit_kind === 'power'
+          ? I18N.t('s3.r.powerFit', { rmin: f.rmin, rmax: f.rmax, eta: App.fmt(f.eta, 4), err: App.fmt(f.eta_err, 4) }) + '\n'
+          : I18N.t('s3.r.expFit', { rmin: f.rmin, rmax: f.rmax, prefactor: f.prefactor ? I18N.t('s3.r.prefactor', { p: f.prefactor }) : '', xi: App.fmt(f.xi, 3), err: App.fmt(f.xi_err, 3),
+              exact: m.xi_exact_infinite === null ? '∞' : (+m.xi_exact_infinite).toFixed(3) }) + '\n') : '');
     }
     $('corr-readout').textContent = text;
     // y range: ignore points that are consistent with zero (they only add noise on a log axis)
@@ -87,8 +94,8 @@
     const logRange = [Math.log10(ylo) - 0.5, Math.log10(Math.max(yhi, 1)) + 0.15];
     const layout = { margin: { l: 60, r: 20, t: 30, b: 60 }, font: { size: 12 }, paper_bgcolor: 'white', plot_bgcolor: 'white',
       legend: { orientation: 'h', x: 0, y: -0.14, xanchor: 'left', yanchor: 'top', font: { size: 11 } },
-      title: { text: 'connected two-point function G(r) along lattice axes', font: { size: 13 } },
-      xaxis: { title: { text: 'r (lattice spacings)' }, type: axes === 'loglog' ? 'log' : 'linear' },
+      title: { text: I18N.t('s3.plotTitle'), font: { size: 13 } },
+      xaxis: { title: { text: I18N.t('s3.xTitle') }, type: axes === 'loglog' ? 'log' : 'linear' },
       yaxis: axes === 'linlin' ? { title: { text: 'G(r)' }, type: 'linear', range: [-0.05, 1.05] } : { title: { text: 'G(r)' }, type: 'log', range: logRange } };
     Plotly.react('plot-corr', traces, layout, { responsive: true, displaylogo: false });
   }
@@ -105,7 +112,7 @@
     try {
       const list = await App.api('/api/correlation/precomputed');
       const sel = $('corr-precomputed');
-      sel.innerHTML = '<option value="">overlay precomputed dataset…</option>' +
+      sel.innerHTML = `<option value="">${App.esc(I18N.t('s3.overlay'))}</option>` +
         list.map(c => `<option value="${App.esc(c.name)}">${App.esc(c.name)} (${App.esc(c.meta.n_chains)}×${App.esc(c.meta.n_samples_per_chain)})</option>`).join('');
     } catch (e) { App.error(e); }
   }

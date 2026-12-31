@@ -8,6 +8,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; }
 header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 12px 20px 8px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 header h1 { margin: 0; font-size: 22px; font-weight: 600; }
 .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.lang-select { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); color: var(--ink); cursor: pointer; }
 .statusbar { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { background: var(--chip); border-radius: 12px; padding: 3px 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .chip.ok { background: #d8efd8; } .chip.warn { background: #fde9c4; } .chip.bad { background: #f7d4d0; }
